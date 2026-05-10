@@ -14,6 +14,7 @@ pub struct Code {
     line_height: f32,
     font_size: f32,
     value: String,
+    tab_size: usize,
 }
 
 impl Component for Code {
@@ -22,7 +23,8 @@ impl Component for Code {
     }
 
     fn style(&self) -> RawComponentStyle {
-        let (w, h) = calc_wh_with_min_width(&self.value, CHAR_WIDTH, self.line_height);
+        let (w, h) =
+            calc_wh_with_min_width(&self.value, CHAR_WIDTH, self.line_height, self.tab_size);
 
         Style::default().size(Size::Num(w), Size::Num(h))
     }
@@ -64,9 +66,10 @@ impl Component for Code {
 }
 
 impl Code {
-    pub fn new(value: String, line_height: f32, font_size: f32) -> Code {
+    pub fn new(value: String, line_height: f32, font_size: f32, tab_size: usize) -> Code {
         Code {
-            value: prepare_code(&value),
+            value: prepare_code(&value, tab_size),
+            tab_size,
             line_height,
             font_size,
             children: vec![],

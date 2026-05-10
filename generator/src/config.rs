@@ -3,6 +3,10 @@ use nvim_oxi::serde::{Deserializer, Serializer};
 use nvim_oxi::{lua, Object};
 use serde::{Deserialize, Serialize};
 
+fn default_tab_size() -> usize {
+    1
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct TakeSnapshotParams {
     // Whether to display the MacOS style title bar
@@ -14,6 +18,8 @@ pub struct TakeSnapshotParams {
     pub code_font_family: String,
     pub watermark_font_family: String,
     pub code: String,
+    #[serde(default = "default_tab_size")]
+    pub tab_size: usize,
     pub code_file_path: String,
     pub extension: Option<String>,
     pub save_path: Option<String>,

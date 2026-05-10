@@ -24,7 +24,7 @@ impl Component for Breadcrumbs {
         let style = RawComponentStyle::default();
 
         if self.has_breadcrumbs {
-            let (w, h) = calc_wh_with_min_width(&self.path, 8., self.line_height);
+            let (w, h) = calc_wh_with_min_width(&self.path, 8., self.line_height, 1);
 
             style.size(Size::Num(w), Size::Num(h)).margin(Margin {
                 top: 5.,

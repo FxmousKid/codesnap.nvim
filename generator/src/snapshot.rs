@@ -65,7 +65,7 @@ pub fn take_snapshot(params: TakeSnapshotParams) -> render_error::Result<Pixmap>
                             params.start_line_number,
                             LINE_HEIGHT,
                         )),
-                        Box::new(Code::new(params.code, LINE_HEIGHT, 15.)),
+                        Box::new(Code::new(params.code, LINE_HEIGHT, 15., params.tab_size)),
                     ])),
                 ],
             )),

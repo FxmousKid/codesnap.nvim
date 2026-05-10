@@ -20,8 +20,8 @@ fn optional(component: String, is_view: bool) -> String {
 
 #[allow(dead_code)]
 pub fn copy_ascii(params: TakeSnapshotParams) -> Result<(), api::Error> {
-    let code = prepare_code(&params.code);
-    let (width, height) = calc_wh(&code, 1., 1.);
+    let (width, height) = calc_wh(&params.code, 1., 1., params.tab_size);
+    let code = prepare_code(&params.code, params.tab_size);
     let calc_line_number_width =
         |start_line_number: usize| calc_max_line_number_length(height as usize, start_line_number);
     let frame_width = max(width as usize, params.file_path.len()) + SPACE_BOTH_SIDE;

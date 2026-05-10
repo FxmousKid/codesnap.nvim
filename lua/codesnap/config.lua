@@ -44,6 +44,7 @@ function config_module.get_config(extension)
     code = code,
     extension = extension,
     code_file_path = vim.fn.expand("%:p"),
+    tab_size = vim.bo.tabstop,
     fonts_folder = assets_folder .. "/fonts",
     themes_folder = assets_folder .. "/themes",
     theme = "base16-onedark",
