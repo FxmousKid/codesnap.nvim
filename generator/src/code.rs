@@ -1,4 +1,4 @@
-use cached::proc_macro::cached;code.rs
+use cached::proc_macro::cached;
 use regex::Regex;
 
 const MIN_WIDTH: f32 = 100.;
@@ -55,7 +55,7 @@ pub fn calc_wh_with_min_width(
 // The tab character is incorrectly render using cosmic, need to replace all tab with space
 // before render the code
 fn replace_tab_to_space(text: &str, tab_size: usize) -> String {
-    let spaces = " ".repeat(tab_size.max(8));
+    let spaces = " ".repeat(tab_size.max(1));
 
     str::replace(text, "\t", &spaces)
 }
