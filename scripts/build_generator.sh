@@ -16,3 +16,13 @@ if [[ $1 =~ "release" ]]; then
 fi
 
 cp -rf ./generator/target/$target/libgenerator.$lib_suffix lua/generator.so
+
+if [[ $os =~ "mac" ]] && command -v codesign >/dev/null 2>&1; then
+  codesign --force --sign - ./generator/target/$target/libgenerator.$lib_suffix
+
+  if [[ -f ./generator/target/$target/deps/libgenerator.$lib_suffix ]]; then
+    codesign --force --sign - ./generator/target/$target/deps/libgenerator.$lib_suffix
+  fi
+
+  codesign --force --sign - lua/generator.so
+fi
