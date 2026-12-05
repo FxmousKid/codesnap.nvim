@@ -4,6 +4,7 @@ local module = require("codesnap.module")
 local config_module = require("codesnap.config")
 local modal = require("codesnap.modal")
 local path = require("codesnap.path")
+local compat = require("codesnap.compat")
 
 -- Prepare the path of the Rust module
 -- Try to fetch pre-built library first, then fallback to development build
@@ -15,7 +16,7 @@ local main = {
 }
 
 function main.setup(config)
-  static.config = table_utils.merge_config(static.config, config == nil and {} or config)
+  static.config = table_utils.merge_config(static.config, compat.translate(config))
   if static.config.snapshot_config then
     path.expand_paths_in_config(static.config.snapshot_config)
   end
@@ -24,8 +25,16 @@ end
 -- Save snapshot to specified save_path
 --- @param save_path string
 function main.save(save_path)
-  if save_path == nil then
+  save_path = save_path or static.config.save_path
+
+  if save_path == nil or save_path == "" then
     error("Save path is not specified", 0)
+  end
+
+  -- A directory gets an auto generated file name, like v1 did
+  save_path = vim.fn.expand(save_path)
+  if vim.fn.isdirectory(save_path) == 1 or not save_path:match("%.[^/]+$") then
+    save_path = save_path:gsub("/$", "") .. os.date("/CodeSnap_%Y-%m-%d_at_%H-%M-%S.png")
   end
 
   local matched_extension = string.match(save_path, "%.(.+)$")

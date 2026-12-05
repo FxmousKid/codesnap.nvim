@@ -12,8 +12,38 @@ local function get_file_path(show_workspace)
   return show_workspace and path_utils.get_workspace() .. "/" .. relative_path or relative_path
 end
 
+-- The codesnap renderer replaces every tab with a fixed 2 spaces. Expand tabs
+-- ourselves, column-aware, so the snapshot matches the buffer's tab width.
+local function get_tab_size()
+  local tab_size = static.config.tab_size or vim.bo.tabstop
+
+  return math.max(tonumber(tab_size) or 8, 1)
+end
+
+local function expand_tabs(code, tab_size)
+  if not code:find("\t", 1, true) then
+    return code
+  end
+
+  local lines = vim.split(code, "\n", { plain = true })
+
+  for i, line in ipairs(lines) do
+    local parts = vim.split(line, "\t", { plain = true })
+    local expanded = parts[1]
+
+    for j = 2, #parts do
+      local width = vim.fn.strdisplaywidth(expanded)
+      expanded = expanded .. string.rep(" ", tab_size - width % tab_size) .. parts[j]
+    end
+
+    lines[i] = expanded
+  end
+
+  return table.concat(lines, "\n")
+end
+
 function config_module.get_config()
-  local code = visual_utils.get_selected_text()
+  local code = expand_tabs(visual_utils.get_selected_text(), get_tab_size())
   local start_line_number = static.config.show_line_number and visual_utils.get_start_line_number() or nil
 
   if string_utils.is_str_empty(code) then

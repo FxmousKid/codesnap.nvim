@@ -30,7 +30,15 @@ function module.generator_file_path(is_debug)
     return path_utils.join(sep, RUST_BUILD_DIR, filename .. "." .. module.get_lib_extension())
   end
 
-  -- First try to use pre-built library from libs directory
+  -- Prefer a generator built from this checkout (`make build_generator` copies
+  -- it to lua/generator.so), so local patches are used instead of a download
+  local local_lib = path_utils.join(sep, vim.fn.fnamemodify(debug.getinfo(1).source:sub(2), ":p:h:h"), "generator.so")
+
+  if vim.fn.filereadable(local_lib) == 1 then
+    return local_lib
+  end
+
+  -- Otherwise fall back to the pre-built library from the upstream releases
   local ok, lib_path = pcall(fetch.ensure_lib)
 
   if ok and lib_path and vim.fn.filereadable(lib_path) == 1 then

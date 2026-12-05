@@ -1,4 +1,5 @@
 local path_utils = require("codesnap.utils.path")
+local plugin_root = path_utils.back(path_utils.back(debug.getinfo(1, "S").source:sub(2):match("(.*[/\\])")))
 
 return {
   config = {
@@ -9,6 +10,10 @@ return {
     },
     highlight_color = "#ffffff20",
     show_workspace = true,
+    -- Used by :CodeSnapSave without an argument; a directory gets a generated name
+    save_path = "~/Pictures",
+    -- Tab width in the snapshot; nil means the buffer's 'tabstop'
+    tab_size = nil,
     snapshot_config = {
       theme = "candy",
       window = {
@@ -32,7 +37,8 @@ return {
         radius = 12,
       },
       themes_folders = {},
-      fonts_folders = {},
+      -- The plugin's bundled fonts (JetBrainsMono Nerd Font)
+      fonts_folders = { plugin_root .. "/assets/fonts" },
       line_number_color = "#495162",
       command_output_config = {
         prompt = "❯",
@@ -77,5 +83,5 @@ return {
       },
     },
   },
-  cwd = path_utils.back(path_utils.back(debug.getinfo(1, "S").source:sub(2):match("(.*[/\\])"))),
+  cwd = plugin_root,
 }
