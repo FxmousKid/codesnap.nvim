@@ -1,75 +1,104 @@
 local static = require("codesnap.static")
-local visual_utils = require("codesnap.utils.visual")
 local table_utils = require("codesnap.utils.table")
-local string_utils = require("codesnap.utils.string")
+local module = require("codesnap.module")
 local config_module = require("codesnap.config")
-local highlight_module = require("codesnap.highlight")
+local modal = require("codesnap.modal")
+local path = require("codesnap.path")
+
+-- Prepare the path of the Rust module
+-- Try to fetch pre-built library first, then fallback to development build
+local generator = module.load_generator()
 
 local main = {
   cwd = static.cwd,
-  preview_switch = static.preview_switch,
   highlight_mode_config = nil,
 }
 
 function main.setup(config)
-  static.config = table_utils.merge(static.config, config == nil and {} or config)
+  static.config = table_utils.merge_config(static.config, config == nil and {} or config)
+  if static.config.snapshot_config then
+    path.expand_paths_in_config(static.config.snapshot_config)
+  end
 end
 
-function main.copy_into_clipboard_with_config(config)
-  require("generator").copy_into_clipboard(config)
-  vim.cmd("delmarks <>")
-  vim.notify("Save snapshot into clipboard successfully")
-end
-
--- Take ASCII code snapshot into clipboard
-function main.copy_ascii_snapshot(extension)
-  require("generator").copy_ascii(config_module.get_config(extension))
-  vim.cmd("delmarks <>")
-  vim.notify("Save snapshot into clipboard successfully")
-end
-
-function main.save_snapshot_with_config(config)
-  if string_utils.is_str_empty(static.config.save_path) then
-    error(
-      "If you want to save snapshot in somewhere, you should config the save_path before, refer: https://github.com/mistricky/codesnap.nvim?tab=readme-ov-file#save-the-snapshot",
-      0
-    )
+-- Save snapshot to specified save_path
+--- @param save_path string
+function main.save(save_path)
+  if save_path == nil then
+    error("Save path is not specified", 0)
   end
 
-  local matched_extension = string.match(static.config.save_path, "%.(.+)$")
+  local matched_extension = string.match(save_path, "%.(.+)$")
 
   if matched_extension ~= "png" and matched_extension ~= nil then
     error("The extension of save_path should be .png", 0)
   end
 
-  require("generator").save_snapshot(config)
-  ---@diagnostic disable-next-line: need-check-nil
-  vim.notify("Save snapshot in " .. config.save_path .. " successfully")
+  generator.save(save_path, config_module.get_config())
+  vim.cmd("delmarks <>")
+  vim.notify("Save snapshot in " .. save_path .. " successfully")
 end
 
--- Take a snapshot and copy it into clipboard
-function main.copy_into_clipboard(extension)
-  main.copy_into_clipboard_with_config(config_module.get_config(extension))
+-- Copy snapshot into clipboard
+function main.copy()
+  generator.copy(config_module.get_config())
+  vim.cmd("delmarks <>")
+  vim.notify("The snapshot is copied into clipboard successfully!")
 end
 
--- Take a snapshot and save it into the specified path
-function main.save_snapshot(extension)
-  main.save_snapshot_with_config(config_module.get_config(extension))
+-- Generate ASCII code snapshot and copy it into clipboard
+function main.copy_ascii()
+  generator.copy_ascii(config_module.get_config())
+  vim.cmd("delmarks <>")
+  vim.notify("The ASCII code snapshot is copied into clipboard successfully!")
 end
 
-function main.highlight_mode_copy_into_clipboard(extension)
-  main.highlight_mode_config = config_module.get_config(extension)
+function main.copy_highlight()
+  -- Get the originally selected text
+  local original_config = config_module.get_config()
+  if not original_config or not original_config.content or not original_config.content.content then
+    vim.notify("No code is selected", vim.log.levels.ERROR)
+    return
+  end
 
-  highlight_module.create_highlight_selector_window(
-    "copy_into_clipboard_with_config",
-    visual_utils.get_selected_lines()
-  )
+  local selected_text = original_config.content.content
+  -- Get the current buffer's filetype for syntax highlighting
+  local filetype = vim.bo.filetype
+
+  -- Pop up the modal and handle the result in the callback
+  modal.pop_modal(selected_text, filetype, function(selection)
+    if not selection then
+      vim.notify("Selection cancelled", vim.log.levels.INFO)
+      return
+    end
+
+    -- Extract the selected lines from the original text
+    local lines = vim.split(selected_text, "\n", { plain = true })
+    local start_line, end_line = selection[1], selection[2]
+
+    -- Validate line numbers
+    if start_line < 1 or end_line > #lines or start_line > end_line then
+      vim.notify("Invalid selection range", vim.log.levels.ERROR)
+      return
+    end
+
+    local config = config_module.get_config()
+
+    if not config or not config.content then
+      vim.notify("Failed to get configuration", vim.log.levels.ERROR)
+      return
+    end
+
+    config.content.highlight_lines = {
+      { start_line, end_line, static.config.highlight_color },
+    }
+
+    generator.copy(config)
+    vim.cmd("delmarks <>")
+    vim.notify("The snapshot is copied into clipboard successfully!")
+  end)
 end
 
-function main.highlight_mode_save_snapshot(extension)
-  main.highlight_mode_config = config_module.get_config(extension)
-
-  highlight_module.create_highlight_selector_window("save_snapshot_with_config", visual_utils.get_selected_lines())
-end
+function main.save_highlight() end
 
 return main
